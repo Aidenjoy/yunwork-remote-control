@@ -285,7 +285,9 @@ export class SourceConnector implements ConnectorProcess {
         AA_CONNECTOR_OWNER_KIND: 'dsh-plugin',
         // Undefined removes an inherited value: the setting decides.
         AA_CONNECTOR_PROXY: settings.connectorProxy || undefined,
-        ...(this.config.dshHome ? { DSH_HOME: this.config.dshHome } : {}),
+        ...(this.config.runtimeType === 'yunwork'
+          ? { DSH_HOME: undefined, ...(this.config.dshHome ? { YUNWORK_HOME: this.config.dshHome } : {}) }
+          : (this.config.dshHome ? { DSH_HOME: this.config.dshHome } : {})),
         ...(this.config.runtimeType ? { YUNWORK_ANYWHERE_RUNTIME_TYPE: this.config.runtimeType } : {}),
         ...(this.config.productName ? { YUNWORK_PRODUCT_NAME: this.config.productName } : {}),
         ...(this.config.shortName ? { YUNWORK_SHORT_NAME: this.config.shortName } : {}),

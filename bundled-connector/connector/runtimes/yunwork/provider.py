@@ -24,7 +24,7 @@ class YunworkProvider(DshProvider):
     def __init__(self, discoverer=None, prober=None):
         """选择独立发现器，同时允许注入离线探测用于验证。"""
         super().__init__(discoverer=discoverer or discover, prober=prober or probe)
-        self._last_values["dshHome"] = str(runtime_owner.system_home() / ".yunwork")
+        self._last_values["dshHome"] = str(provider_config.dsh_home({}, runtime_type="yunwork"))
 
     @property
     def runtime(self):
@@ -59,16 +59,16 @@ class YunworkProvider(DshProvider):
         properties = schema.schema["properties"]
         properties["dshHome"] = {**properties["dshHome"], "title": "云大师数据目录",
             "description": "可选的云大师独立数据目录；连接固定使用 ~/.agents-anywhere/yunwork-bridge。"}
-        return replace(schema, defaults={**schema.defaults, "dshHome": self._last_values.get("dshHome", str(runtime_owner.system_home() / ".yunwork"))})
+        return replace(schema, defaults={**schema.defaults, "dshHome": self._last_values.get("dshHome", str(provider_config.dsh_home({}, runtime_type="yunwork")))})
 
     async def validate_config(self, values):
         """为实例补齐独立数据目录，同时沿用 DSH 的配置校验。"""
-        return await super().validate_config({"dshHome": str(runtime_owner.system_home() / ".yunwork"), **values})
+        return await super().validate_config({"dshHome": str(provider_config.dsh_home({}, runtime_type="yunwork")), **values})
 
     def resource_claims(self, config):
         """独立声明资源，避免占用 DSH Bridge 或合并会话来源。"""
         endpoint = str(provider_config.endpoint_path("yunwork"))
-        home = str(provider_config.dsh_home(dict(config.values)))
+        home = str(provider_config.dsh_home(dict(config.values), runtime_type="yunwork"))
         return (
             RuntimeResourceClaim(kind="dsh_home", key=filesystem_resource_key(home), label="云大师数据目录"),
             RuntimeResourceClaim(kind="yunwork_bridge_endpoint", key=filesystem_resource_key(endpoint), label="云大师 Bridge"),

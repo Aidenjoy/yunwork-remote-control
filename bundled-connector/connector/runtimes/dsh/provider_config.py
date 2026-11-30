@@ -116,22 +116,25 @@ def normalized_config_values(raw: dict[str, Any]) -> dict[str, Any]:
     return values
 
 
-def dsh_home(values: dict[str, Any]) -> Path:
+def dsh_home(values: dict[str, Any], runtime_type: str = "dsh") -> Path:
     configured = values.get("dshHome")
-    path = (
-        Path(configured)
-        if isinstance(configured, str)
-        else Path(os.environ.get("DSH_HOME") or Path.home() / ".dsh")
-    )
+    if isinstance(configured, str):
+        path = Path(configured)
+    elif runtime_type == "yunwork":
+        path = Path(os.environ.get("YUNWORK_HOME") or runtime_owner.system_home() / ".yunwork")
+    else:
+        path = Path(os.environ.get("DSH_HOME") or Path.home() / ".dsh")
     return Path(canonical_path(path))
 
 
 def bridge_directory(runtime_type: str = "dsh") -> Path:
-    """Per-user rendezvous shared with the plugin; isolated under DSH_HOME when set."""
+    """Per-user rendezvous shared with the plugin; isolated under YUNWORK_HOME/DSH_HOME when set."""
+    yunwork_home_env = os.environ.get("YUNWORK_HOME", "").strip()
     dsh_home_env = os.environ.get("DSH_HOME", "").strip()
-    if runtime_type == "yunwork" and dsh_home_env and Path(dsh_home_env).is_absolute():
-        # Keep branded installations' existing rendezvous, without moving plain DSH.
-        return Path(canonical_path(Path(dsh_home_env) / "anywhere" / "dsh-bridge"))
+    if runtime_type == "yunwork":
+        home_env = yunwork_home_env or dsh_home_env
+        if home_env and Path(home_env).is_absolute():
+            return Path(canonical_path(Path(home_env) / "anywhere" / "dsh-bridge"))
     return Path(canonical_path(runtime_owner.system_home() / ".agents-anywhere" / ("yunwork-bridge" if runtime_type == "yunwork" else "dsh-bridge")))
 
 
