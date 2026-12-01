@@ -19,8 +19,8 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "lib/**",
-    "locale/**",
+    "lib",
+    "locale",
     "cordis.patch.yml",
     "README.md"
   ],
@@ -41,7 +41,8 @@
   "scripts": {
     "clean": "node scripts/clean.ts",
     "typecheck": "tsc --noEmit -p tsconfig.host.json && tsc --noEmit -p tsconfig.client.json",
-    "build": "node scripts/clean.ts && tsdown && node scripts/bundle-connector.ts"
+    "build": "node scripts/clean.ts && tsdown && node scripts/bundle-connector.ts",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@dataiku/uv": "0.12.0",

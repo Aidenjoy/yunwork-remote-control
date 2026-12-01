@@ -23,7 +23,10 @@ npm run build
 
 ```bash
 npm run typecheck
-npm run build
 node scripts/check-build.ts
-npm pack --ignore-scripts
+npm pack
 ```
+
+`lib/` 属于构建产物（已在 `.gitignore` 中忽略），因此 `prepack` 会先自动执行 `npm run build`。
+打包时不要加 `--ignore-scripts`，否则会跳过 `prepack`，产出的 tarball 将缺少 `lib/index.js`。
+打包完成后可用 `npm pack --dry-run` 核对清单，确认包含 `lib/index.js`、`lib/index.d.ts`、`lib/client.js` 与 `lib/bundled-connector/`。

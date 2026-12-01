@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2023",
+    "outDir": "./lib",
     "strict": true,
     "noEmit": true,
     "verbatimModuleSyntax": true,
