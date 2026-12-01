@@ -123,7 +123,14 @@ def dsh_home(values: dict[str, Any], runtime_type: str = "dsh") -> Path:
     elif runtime_type == "yunwork":
         path = Path(os.environ.get("YUNWORK_HOME") or runtime_owner.system_home() / ".yunwork")
     else:
-        path = Path(os.environ.get("DSH_HOME") or Path.home() / ".dsh")
+        yunwork_canonical = canonical_path(
+            Path(os.environ.get("YUNWORK_HOME") or runtime_owner.system_home() / ".yunwork")
+        )
+        dsh_env = os.environ.get("DSH_HOME", "").strip()
+        if dsh_env and canonical_path(Path(dsh_env)) != yunwork_canonical:
+            path = Path(dsh_env)
+        else:
+            path = Path.home() / ".dsh"
     return Path(canonical_path(path))
 
 
