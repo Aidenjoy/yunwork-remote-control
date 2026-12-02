@@ -24,7 +24,7 @@ def runtime_display_name(selected_runtime_type: str | None = None) -> str:
         return (
             os.environ.get("YUNWORK_SHORT_NAME", "").strip()
             or os.environ.get("YUNWORK_PRODUCT_NAME", "").strip()
-            or "云大师"
+            or "云大师Agent"
         )
     return "DeepSeek Harness"
 
@@ -44,7 +44,7 @@ def dsh_config_schema() -> dict[str, Any]:
                 "type": "string",
                 "minLength": 1,
                 "title": "DSH home",
-                "description": "Optional absolute DSH_HOME of the DSH host; it identifies its sessions. The bridge endpoint is always read from ~/.agents-anywhere/dsh-bridge.",
+                "description": "Absolute data directory of the DSH host. When managed by YunWork, plain DSH defaults to ~/.dsh.",
             },
             "startupTimeoutMs": {
                 **positive_timeout,
@@ -117,30 +117,34 @@ def normalized_config_values(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def dsh_home(values: dict[str, Any], runtime_type: str = "dsh") -> Path:
+    """Resolve the instance home without inheriting YunWork's home for plain DSH."""
     configured = values.get("dshHome")
     if isinstance(configured, str):
-        path = Path(configured)
-    elif runtime_type == "yunwork":
-        path = Path(os.environ.get("YUNWORK_HOME") or runtime_owner.system_home() / ".yunwork")
-    else:
-        yunwork_canonical = canonical_path(
-            Path(os.environ.get("YUNWORK_HOME") or runtime_owner.system_home() / ".yunwork")
-        )
-        dsh_env = os.environ.get("DSH_HOME", "").strip()
-        if dsh_env and canonical_path(Path(dsh_env)) != yunwork_canonical:
-            path = Path(dsh_env)
-        else:
-            path = Path.home() / ".dsh"
-    return Path(canonical_path(path))
+        return Path(canonical_path(Path(configured)))
+    if runtime_type == "yunwork":
+        # Branded installs keep their own directory, independent of the DSH host.
+        return Path(canonical_path(Path(os.environ.get("YUNWORK_HOME") or runtime_owner.system_home() / ".yunwork")))
+    # DSH_HOME belongs to the host that launched this Connector. When an external launcher points
+    # it at YunWork's own directory, treating it as the DSH home would hand the branded data
+    # directory to plain DSH, so such a value is ignored in favour of the default home.
+    dsh_env = os.environ.get("DSH_HOME", "").strip()
+    if dsh_env:
+        yunwork_home = os.environ.get("YUNWORK_HOME", "").strip() or str(runtime_owner.system_home() / ".yunwork")
+        if canonical_path(Path(dsh_env)) != canonical_path(Path(yunwork_home)):
+            return Path(canonical_path(Path(dsh_env)))
+    return Path(canonical_path(runtime_owner.system_home() / ".dsh"))
 
 
 def bridge_directory(runtime_type: str = "dsh") -> Path:
     """Per-user rendezvous shared with the plugin; isolated under YUNWORK_HOME/DSH_HOME when set."""
     yunwork_home_env = os.environ.get("YUNWORK_HOME", "").strip()
     dsh_home_env = os.environ.get("DSH_HOME", "").strip()
-    if runtime_type == "yunwork":
+    # A forced YunWork runtime also owns the rendezvous, even when the Web request asks for "dsh".
+    branded = runtime_type == "yunwork" or os.environ.get("YUNWORK_ANYWHERE_RUNTIME_TYPE", "").strip() == "yunwork"
+    if branded:
         home_env = yunwork_home_env or dsh_home_env
         if home_env and Path(home_env).is_absolute():
+            # Keep branded installations' existing rendezvous, without moving plain DSH.
             return Path(canonical_path(Path(home_env) / "anywhere" / "dsh-bridge"))
     return Path(canonical_path(runtime_owner.system_home() / ".agents-anywhere" / ("yunwork-bridge" if runtime_type == "yunwork" else "dsh-bridge")))
 
