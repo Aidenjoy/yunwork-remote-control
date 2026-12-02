@@ -62,3 +62,12 @@ npm pack
 `lib/` 属于构建产物（已在 `.gitignore` 中忽略），因此 `prepack` 会先自动执行 `npm run build`。
 打包时不要加 `--ignore-scripts`，否则会跳过 `prepack`，产出的 tarball 将缺少 `lib/index.js`。
 打包完成后可用 `npm pack --dry-run` 核对清单，确认包含 `lib/index.js`、`lib/index.d.ts`、`lib/client.js` 与 `lib/bundled-connector/`。
+
+## DSH 与云大师独立 Connector
+
+- 插件沿用现有的账号、绑定与 `<dshHome>/anywhere/dsh-bridge-next` 数据；默认 `runtimeType=yunwork` 和 `YUNWORK_HOME` 适配保持不变。
+- 启动时用 `<stateRoot>/connector` 设置 `AA_CONNECTOR_SCOPE`，分别维护运行记录、Router、日志和设备 ID 历史；同作用域仍只允许运行一个 Connector。
+- Bridge 只连接所属 Host 的发现文件。打包直接复制受版本管理的 Connector 快照，不再按进程品牌把不同 Runtime 的发现路径合并。
+- 重新登录优先保留现有私有绑定，避免从另一产品的全局历史轮换设备 token；跨作用域重复 connectorId 和重复原生资源会被本机互斥拒绝。
+- 必须发布并更新插件，同时重新打包包含修复 Connector 的云大师客户端；服务端无需改动，不执行数据迁移或清空。
+- 发布前仍需真实双客户端执行远程任务，并持续运行至少 30 分钟。进程级 CLI/Router 验证不能替代图形客户端验收。
