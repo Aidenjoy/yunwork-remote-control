@@ -5,6 +5,11 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional release tag (e.g. v1.0.10); leave empty to run build & smoke test only'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -18,8 +23,8 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        # Version comes from package.json "packageManager"; passing `version` too makes
+        # pnpm/action-setup fail with "Multiple versions of pnpm specified".
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -27,18 +32,13 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: pnpm install --no-frozen-lockfile
 
       - name: Build and pack tarball
         id: pack
         run: |
-          npm run build
-          # `npm pack --silent` still prints the tsdown/prepack log to stdout, so the
-          # filename must be read from the destination directory instead of command output.
-          rm -rf dist
-          mkdir -p dist
-          npm pack --pack-destination dist >/dev/null 2>&1
-          TGZ=$(ls dist/*.tgz | head -n 1)
+          pnpm run build
+          TGZ=$(pnpm pack | tail -n 1)
           test -f "$TGZ"
           sha256sum "$TGZ" > "${TGZ}.sha256"
           SHA256=$(awk '{print $1}' "${TGZ}.sha256")
@@ -49,7 +49,8 @@ jobs:
         run: |
           SMOKE_DIR=$(mktemp -d)
           cd "$SMOKE_DIR"
-          # A minimal manifest: `pnpm init` pins packageManager and lets corepack switch versions.
+          # `pnpm init` pins a packageManager version and the follow-up `pnpm add` then fails
+          # when corepack cannot fetch it, so write the smallest manifest instead.
           echo '{"name":"smoke","private":true}' > package.json
           pnpm add "$GITHUB_WORKSPACE/${{ steps.pack.outputs.tgz }}"
           test -f "node_modules/@yundashi/dsh-remote-control/lib/index.js"
@@ -61,7 +62,11 @@ jobs:
           if [[ "${{ github.ref_type }}" == "tag" ]]; then
             TAG="${{ github.ref_name }}"
           else
-            TAG="v$(node -p "require('./package.json').version")"
+            TAG="${{ inputs.tag }}"
+          fi
+          if [[ -z "$TAG" ]]; then
+            echo "No tag provided on workflow_dispatch; skipping Release upload."
+            exit 0
           fi
           TGZ="${{ steps.pack.outputs.tgz }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
