@@ -9,6 +9,7 @@ export const OAUTH_CLIENT_ID = 'agents-anywhere-dsh-plugin'
 export const CLOUD_API_BASE_URL = 'https://agent.yundashi.com'
 
 export type DesktopDetection =
+  | { status: 'managed'; message: string }
   | { status: 'absent'; message: string }
   /** Legacy status name: installation AND a matching live Desktop main process were verified. */
   | { status: 'installed'; message: string; executablePath: string; launchArgs: string[]; packaged: boolean }

@@ -51,6 +51,7 @@ function ConnectionSettings({ host, t, onConnection }: { t: Translate; host: Onb
     {state.readError || snapshot?.desktop.status === 'error'
       ? <Button variant="outline" disabled={state.busy} onClick={() => { void state.run(state.refresh) }}>{t('重新检查')}</Button> : null}
   </>
+  if (snapshot.desktop.status === 'managed') return <p role="status">{snapshot.desktop.message}</p>
   if (snapshot.desktop.status === 'installed') return <>
     <p>{t('云大师桌面端正在运行。请在桌面端管理连接设置。')}</p>
     <Button variant="outline" disabled={state.busy} onClick={() => { void state.run(() => host.openDesktop()) }}>{t('打开云大师桌面端')}</Button>

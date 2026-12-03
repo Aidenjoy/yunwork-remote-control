@@ -60,6 +60,7 @@ function probeYunworkContract(): YunworkBridgeContract | undefined {
 
 export interface Config {
   runtimeType?: 'dsh' | 'yunwork'
+  bridgeOnly?: boolean
   dshHome?: string
   apiBaseUrl?: string
   stateRoot?: string
@@ -69,6 +70,7 @@ export interface Config {
 
 export const Config: z<Config> = z.object({
   runtimeType: z.union([z.const('dsh'), z.const('yunwork')]),
+  bridgeOnly: z.boolean(),
   dshHome: z.string(),
   apiBaseUrl: z.string(),
   stateRoot: z.string(),
@@ -136,7 +138,7 @@ export function resolveConfig(config: Config): ResolvedConfig {
     connectorSourceDir,
     apiBaseUrl: normalizeServerOrigin(config.apiBaseUrl ?? contract?.serverUrl ?? CLOUD_API_BASE_URL),
     uvPath: config.uvPath ?? process.env['UV_PATH'] ?? 'uv',
-    anywhereWebUrl: contract?.webUrl ?? CLOUD_API_BASE_URL,
+    ...(contract?.webUrl ? { anywhereWebUrl: contract.webUrl } : {}),
     productName: contract?.productName ?? '云大师 Agent',
     shortName: contract?.shortName ?? '云大师',
   }

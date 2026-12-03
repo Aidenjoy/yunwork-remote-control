@@ -125,6 +125,8 @@ class RuntimeSupervisor:
             *(
                 self.discover_runtime_type(runtime_type)
                 for runtime_type in self._providers
+                # Existing ACP instances still resolve by ID, but new ones are not advertised.
+                if runtime_type != "dsh-acp"
             )
         )
         return tuple(discovered)

@@ -52,7 +52,8 @@ export function ConnectionEntry({ wide, host, t, renderTrigger }: ConnectionEntr
   const ownershipError = standalone && snapshot?.ownership && snapshot.ownership.status !== 'owned' ? snapshot.ownership.message || t('暂时无法检查本机 Connector 状态，请稍后重试。') : null
   const showLogin = standalone && !snapshot.account && tab === 'connection'
   const detectionError = snapshot?.desktop.status === 'error' ? snapshot.desktop.message : !snapshot ? state.readError : null
-  const detectionMessage = detectionError ?? (snapshot?.desktop.status === 'installed'
+  const managed = snapshot?.desktop.status === 'managed'
+  const detectionMessage = (managed ? snapshot.desktop.message : detectionError) ?? (snapshot?.desktop.status === 'installed'
     ? t('云大师桌面端正在运行。请在桌面端完成连接设置。') : t('正在检查连接方式…'))
   const trigger = useRef<HTMLElement | null>(null)
   const content = useRef<HTMLDivElement | null>(null)
@@ -166,7 +167,7 @@ export function ConnectionEntry({ wide, host, t, renderTrigger }: ConnectionEntr
           {state.error ? <p className={css.placeholder} role="alert">{translateMessage(t, state.error)}</p> : null}
           {detectionError
             ? <Button variant="outline" disabled={state.busy} onClick={() => void state.run(state.refresh)}>{t('重新检查')}</Button>
-            : <Button variant="primary" disabled={state.busy} onClick={() => void state.run(() => host.openDesktop())}>{t('打开云大师桌面端')}</Button>}
+            : snapshot?.desktop.status === 'installed' ? <Button variant="primary" disabled={state.busy} onClick={() => void state.run(() => host.openDesktop())}>{t('打开云大师桌面端')}</Button> : null}
         </> : <>
             {tab === 'settings' ? <SettingsPanel t={t} host={host} state={state} snapshot={snapshot} onConnection={() => setTab('connection')} />
               : snapshot.account ? <AccountPanel t={t} key={`${snapshot.settings.apiBaseUrl}:${snapshot.account.userId}`} host={host} state={state} snapshot={snapshot} account={snapshot.account} />

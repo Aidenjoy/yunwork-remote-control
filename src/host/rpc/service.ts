@@ -40,6 +40,9 @@ export class OnboardingService extends TypertRemoteService implements Onboarding
     this.makeManager = () => new OnboardingManager(resolveConfig(config), {
       diagnostics: this.diagnostics,
       logOutput: this.pluginLogOutput,
+      ...(config.bridgeOnly || process.env['YUNDASHI_BRIDGE_ONLY'] === '1'
+        ? { detect: async () => ({ status: 'managed', message: '由共享 Connector 管理。' }) }
+        : {}),
     })
     this.manager = this.makeManager()
     ctx.effect(() => async () => {

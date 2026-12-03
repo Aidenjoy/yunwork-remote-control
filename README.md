@@ -45,7 +45,7 @@ CONNECTOR_TEST_ROOT=bundled-connector py -3.13 bundled-connector/tests/test_dsh_
 
 ## 服务端地址配置
 
-默认线上地址为 `https://agent.yundashi.com`。若需覆盖，可在插件配置中设置或使用环境变量：
+默认线上地址为 `https://agent.yundashi.com`。本地联调通过插件配置或以下运行时环境变量指定服务地址。已保存的服务器设置会在重新启动时恢复。
 
 - `YUNWORK_ANYWHERE_SERVER_URL`
 - `YUNWORK_ANYWHERE_WEB_URL`
@@ -71,3 +71,7 @@ npm pack
 - 重新登录优先保留现有私有绑定，避免从另一产品的全局历史轮换设备 token；跨作用域重复 connectorId 和重复原生资源会被本机互斥拒绝。
 - 必须发布并更新插件，同时重新打包包含修复 Connector 的云大师客户端；服务端无需改动，不执行数据迁移或清空。
 - 发布前仍需真实双客户端执行远程任务，并持续运行至少 30 分钟。进程级 CLI/Router 验证不能替代图形客户端验收。
+
+## 同一设备同时运行 DSH 和云大师
+
+同一个本地 Connector 使用已配对的配置连接云端。设置 `AA_SHARED_DSH_BRIDGES=1`，并提供 `AA_CONNECTOR_SCOPE`、`DSH_HOME` 和 `YUNWORK_HOME` 的绝对路径。两个应用数据目录必须独立。两端插件设置 `bridgeOnly: true`，或者用 `YUNDASHI_BRIDGE_ONLY=1` 启动对应应用。两条 Bridge 使用独立 Router，在同一个云端设备下分别运行 DSH 和云大师。
