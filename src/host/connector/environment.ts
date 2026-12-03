@@ -74,11 +74,12 @@ export async function resolveUv(config: ResolvedConfig, settings: ConnectorSetti
   const command = settings.uvPath || config.uvPath
   if (!settings.uvPath && config.uvPath === 'uv') {
     try {
-      // Resolve through the declared dependency so pnpm's isolated layout works.
-      // Use the native binary directly, including when install scripts are disabled.
+      // Resolve through the declared platform package so pnpm's isolated layout works.
+      // Depending on @dataiku/uv-<os>-<arch> directly instead of the @dataiku/uv meta
+      // package keeps a postinstall script out of the production dependency tree:
+      // pnpm 11 aborts an install with ERR_PNPM_IGNORED_BUILDS on unreviewed builds.
       const require = createRequire(import.meta.url)
-      const provider = require.resolve('@dataiku/uv/package.json')
-      const binaryPackage = createRequire(provider).resolve(`@dataiku/uv-${process.platform}-${process.arch}/package.json`)
+      const binaryPackage = require.resolve(`@dataiku/uv-${process.platform}-${process.arch}/package.json`)
       const bundled = join(dirname(binaryPackage), 'bin', process.platform === 'win32' ? 'uv.exe' : 'uv')
       return await ensureExecutable(bundled, join(config.stateRoot, 'bin'))
     } catch { /* Missing optional dependency or unsupported platform: try system uv. */ }

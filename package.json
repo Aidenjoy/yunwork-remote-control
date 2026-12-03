@@ -43,14 +43,23 @@
     "typecheck": "tsc --noEmit -p tsconfig.host.json && tsc --noEmit -p tsconfig.client.json",
     "build": "node scripts/clean.ts && tsdown && node scripts/bundle-connector.ts",
     "check:connector-sync": "node scripts/check-connector-sync.ts",
+    "check:uv": "node scripts/check-uv-resolution.ts",
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dataiku/uv": "0.12.0",
     "clsx": "2.1.1",
     "lucide-react": "1.41.0",
     "meshcall": "0.3.0",
     "qrcode": "1.5.4"
+  },
+  "optionalDependencies": {
+    "@dataiku/uv-darwin-arm64": "0.12.0",
+    "@dataiku/uv-darwin-x64": "0.12.0",
+    "@dataiku/uv-linux-arm64": "0.12.0",
+    "@dataiku/uv-linux-x64": "0.12.0",
+    "@dataiku/uv-win32-arm64": "0.12.0",
+    "@dataiku/uv-win32-ia32": "0.12.0",
+    "@dataiku/uv-win32-x64": "0.12.0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.0.4 || ~4.1.0 || ~4.2.0-alpha.1",

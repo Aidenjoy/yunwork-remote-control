@@ -1,0 +1,9 @@
+# pnpm v11 用 allowBuilds 取代了 v10 的 onlyBuiltDependencies / ignoredBuiltDependencies，
+# 未列出的依赖若带构建脚本会因 strictDepBuilds（默认 true）报 ERR_PNPM_IGNORED_BUILDS。
+# 生产依赖里不含任何带 postinstall 的包：uv 二进制来自 @dataiku/uv-<os>-<arch> 平台包，
+# 该包只有 bin/ 与 package.json，无 scripts。
+allowBuilds:
+  # postinstall 安装平台二进制，tsdown / tsx 构建需要。
+  esbuild: true
+  # 原生 FFI，仅由 devDependencies 里的 @deepseek-ai/* 引入，构建期不加载，显式拒绝。
+  koffi: false

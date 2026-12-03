@@ -2,6 +2,7 @@ node_modules/
 lib/
 dist/
 *.tgz
+*.tgz.sha256
 *.log
 .DS_Store
 Thumbs.db
