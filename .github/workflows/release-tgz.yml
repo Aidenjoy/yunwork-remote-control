@@ -1,0 +1,64 @@
+name: Release Tarball
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-tgz:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build and pack tarball
+        id: pack
+        run: |
+          npm run build
+          TGZ=$(npm pack --silent)
+          sha256sum "$TGZ" > "${TGZ}.sha256"
+          SHA256=$(awk '{print $1}' "${TGZ}.sha256")
+          echo "tgz=$TGZ" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test pnpm add in clean directory
+        run: |
+          SMOKE_DIR=$(mktemp -d)
+          cd "$SMOKE_DIR"
+          pnpm init
+          pnpm add "$GITHUB_WORKSPACE/${{ steps.pack.outputs.tgz }}"
+          test -f "node_modules/@yundashi/dsh-remote-control/lib/index.js"
+
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v$(node -p "require('./package.json').version")"
+          fi
+          TGZ="${{ steps.pack.outputs.tgz }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$TGZ" "${TGZ}.sha256" --clobber
+          else
+            gh release create "$TAG" "$TGZ" "${TGZ}.sha256" --title "$TAG" --generate-notes
+          fi
