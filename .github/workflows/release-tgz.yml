@@ -33,7 +33,13 @@ jobs:
         id: pack
         run: |
           npm run build
-          TGZ=$(npm pack --silent)
+          # `npm pack --silent` still prints the tsdown/prepack log to stdout, so the
+          # filename must be read from the destination directory instead of command output.
+          rm -rf dist
+          mkdir -p dist
+          npm pack --pack-destination dist >/dev/null 2>&1
+          TGZ=$(ls dist/*.tgz | head -n 1)
+          test -f "$TGZ"
           sha256sum "$TGZ" > "${TGZ}.sha256"
           SHA256=$(awk '{print $1}' "${TGZ}.sha256")
           echo "tgz=$TGZ" >> "$GITHUB_OUTPUT"
@@ -43,7 +49,8 @@ jobs:
         run: |
           SMOKE_DIR=$(mktemp -d)
           cd "$SMOKE_DIR"
-          pnpm init
+          # A minimal manifest: `pnpm init` pins packageManager and lets corepack switch versions.
+          echo '{"name":"smoke","private":true}' > package.json
           pnpm add "$GITHUB_WORKSPACE/${{ steps.pack.outputs.tgz }}"
           test -f "node_modules/@yundashi/dsh-remote-control/lib/index.js"
 
